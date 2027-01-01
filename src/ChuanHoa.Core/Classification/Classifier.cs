@@ -204,7 +204,7 @@ namespace ChuanHoa.Core
         private static bool LooksLikeSignature(List<ParagraphInfo> cells)
         {
             var filled = cells.Where(p => !p.IsBlank).ToList();
-            if (filled.Count == 0 || filled.Count > 14 || cells.Max(p => p.Row) > 4) return false;
+            if (filled.Count == 0 || filled.Count > 14 || filled.Max(p => p.Row) > 4) return false;
             var first = filled[0].Trimmed;
             return Vn.IsUpper(first) && (SignPrefix.IsMatch(first) || TitleWords.Any(w => StartsWithWord(Vn.Fold(first), w)))
                 && cells.Count(p => p.IsBlank) >= 2;
@@ -342,7 +342,7 @@ namespace ChuanHoa.Core
                 bool done = inAbstract > 0 && gap;
                 bool sentence = t.Length > 300 || (t.EndsWith(".") && t.Length > 120) || t.EndsWith(";") || t.EndsWith(":");
                 bool styled = p.Align == Align.Center || p.Bold == Tri.Yes;
-                if (!done && !sentence && !Structural(t) && !Basis.IsMatch(t) && inAbstract < 4 && (styled || inAbstract == 0) &&
+                if (!done && !sentence && !Structural(t) && !(Basis.IsMatch(t) && (!styled || f.StartsWith("CAN CU"))) && inAbstract < 4 && (styled || inAbstract == 0) &&
                     !(upper && NextIsBasis(ps, i) && inAbstract > 0))
                 {
                     inAbstract++;
@@ -352,7 +352,7 @@ namespace ChuanHoa.Core
             }
             if (zone == Zone.Front || zone == Zone.Start)
             {
-                if (upper && t.Length < 150 && NextIsBasis(ps, i)) { zone = Zone.Front; return Role.Authority; }
+                if (upper && t.Length < 150 && (NextIsBasis(ps, i) || NextIsDecide(ps, i))) { zone = Zone.Front; return Role.Authority; }
                 if (IsBasis(ps, i, t, prev)) { zone = Zone.Front; return Role.LegalBasis; }
             }
 
@@ -406,6 +406,12 @@ namespace ChuanHoa.Core
         {
             var n = NextFilled(ps, i);
             return n != null && !n.InTable && Regex.IsMatch(n.Trimmed, @"^[-–]?\s*Căn cứ\b", IC);
+        }
+
+        private static bool NextIsDecide(List<ParagraphInfo> ps, int i)
+        {
+            var n = NextFilled(ps, i);
+            return n != null && !n.InTable && Regex.IsMatch(Vn.Fold(n.Trimmed), "^QUYET (DINH|NGHI):?$");
         }
 
         private static bool IsBasis(List<ParagraphInfo> ps, int i, string t, ParagraphInfo prev)

@@ -20,6 +20,10 @@ namespace ChuanHoa.Core
         /// <summary>-1 nếu không nằm trong bảng.</summary>
         public int Table = -1;
         public int Row, Column;
+        /// <summary>Bề rộng dành cho chữ trong ô và bề rộng cả bảng; 0 nếu không đo.</summary>
+        public double CellWidth, TableWidth;
+        /// <summary>Bề rộng dòng chữ nếu viết bằng chữ đậm cỡ 1pt, để suy ra bề rộng ở cỡ bất kỳ.</summary>
+        public double UnitWidth;
 
         /// <summary>null khi trong đoạn có nhiều phông.</summary>
         public string Font = "Times New Roman";

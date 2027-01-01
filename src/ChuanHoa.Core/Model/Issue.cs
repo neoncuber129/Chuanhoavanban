@@ -14,9 +14,11 @@ namespace ChuanHoa.Core
     {
         None,
         // Cấp đoạn
-        Font, Size, Bold, Italic, Underline, PrefixBold, BlackText,
+        Font, Size, Bold, Italic, Underline, PrefixBold, PrefixItalic, BlackText,
         Align, FirstLine, LeftIndent, RightIndent, SpaceBefore, SpaceAfter, LineSpacing,
         ReplaceText, UpperCase, ConvertLegacy,
+        /// <summary>Chỉnh bề rộng cột của bảng phần đầu/chữ ký. Value: bề rộng tối thiểu của cột phải.</summary>
+        FitTable,
         InsertRule, InsertMark, DeleteParagraph,
         // Cấp trang
         PaperSize, Margins, HeaderDistance, PageNumber
@@ -27,7 +29,7 @@ namespace ChuanHoa.Core
         public FixKind Kind;
         public double Value;
         public string Text;
-        /// <summary>ReplaceText: vị trí và độ dài trong đoạn. PrefixBold: độ dài phần đậm.</summary>
+        /// <summary>ReplaceText: vị trí và độ dài trong đoạn. PrefixBold, PrefixItalic: độ dài phần đầu đoạn cần đổi.</summary>
         public int Start, Length;
         /// <summary>ReplaceText: chuỗi phải đang có ở vị trí đó, dùng để đối chiếu trước khi sửa.</summary>
         public string Expect;

@@ -21,7 +21,7 @@ namespace ChuanHoa.AddIn
         private const string Tnr = "Times New Roman";
         private static readonly string[] SymbolFonts = { "Symbol", "Wingdings", "Wingdings 2", "Wingdings 3", "Webdings", "Cambria Math", "MS Gothic", "Segoe UI Symbol" };
 
-        private sealed class CellRange { public int Start, End, Table, Row, Column; }
+        private sealed class CellRange { public int Start, End, Table, Row, Column; public double Width, TableWidth; }
 
         public static Snapshot Read(Word.Document doc)
         {
@@ -36,8 +36,16 @@ namespace ChuanHoa.AddIn
                 tables.Add(new[] { r.Start, r.End });
                 // Bảng trình bày (phần đầu, chữ ký) luôn nhỏ; bảng số liệu lớn không cần biết hàng, cột.
                 if (r.Cells.Count <= 30)
+                {
+                    var own = new List<CellRange>();
                     foreach (Word.Cell c in r.Cells)
-                        cells.Add(new CellRange { Start = c.Range.Start, End = c.Range.End, Table = ti, Row = c.RowIndex, Column = c.ColumnIndex });
+                        own.Add(new CellRange { Start = c.Range.Start, End = c.Range.End, Table = ti, Row = c.RowIndex, Column = c.ColumnIndex, TableWidth = c.Width, Width = c.Width - c.LeftPadding - c.RightPadding });
+                    double total = own.GroupBy(c => c.Row).Max(g => g.Sum(c => c.TableWidth));
+                    // Chỉ bảng hai cột mới chỉnh được bề rộng một cách chắc chắn.
+                    bool two = own.Max(c => c.Column) == 2;
+                    foreach (var c in own) c.TableWidth = two && total < 5000 ? total : 0;
+                    cells.AddRange(own);
+                }
                 ti++;
             }
 
@@ -58,7 +66,7 @@ namespace ChuanHoa.AddIn
                 {
                     p.Table = tk; p.Row = 99; p.Column = 99;
                     while (ck < cells.Count && cells[ck].End <= start) ck++;
-                    if (ck < cells.Count && start >= cells[ck].Start) { p.Row = cells[ck].Row; p.Column = cells[ck].Column; }
+                    if (ck < cells.Count && start >= cells[ck].Start) { p.Row = cells[ck].Row; p.Column = cells[ck].Column; p.CellWidth = cells[ck].Width; p.TableWidth = cells[ck].TableWidth; }
                 }
 
                 var raw = r.Text ?? "";
@@ -89,6 +97,7 @@ namespace ChuanHoa.AddIn
                 if (p.Index < 80) p.HasLine = HasBorder(wp);
                 if (math && !p.HasObject) p.HasObject = r.OMaths.Count > 0;
                 ReadFont(doc, p, start, start + text.Length);
+                if (p.TableWidth > 0 && p.Index < 80) p.UnitWidth = WordFixer.TextWidth(p.Trimmed, 1, true);
             }
 
             ReadShapes(doc, m, ranges);
@@ -207,7 +216,7 @@ namespace ChuanHoa.AddIn
 
         private static bool HasBorder(Word.Paragraph wp)
         {
-            var b = wp.Borders;
+            var b = wp.Format.Borders; // wp.Borders ở đoạn cuối ô trả về viền của ô
             return b[Word.WdBorderType.wdBorderBottom].LineStyle != Word.WdLineStyle.wdLineStyleNone
                 || b[Word.WdBorderType.wdBorderTop].LineStyle != Word.WdLineStyle.wdLineStyleNone;
         }

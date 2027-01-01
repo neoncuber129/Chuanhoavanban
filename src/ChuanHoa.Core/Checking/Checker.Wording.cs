@@ -156,6 +156,8 @@ namespace ChuanHoa.Core
             string want = (m.Groups[1].Value.ToLowerInvariant() == "gửi" ? "Kính gửi:" : "Kính trình:") + (alone ? "" : " ");
             if (m.Value.TrimEnd() != want.TrimEnd())
                 Replace(p, 0, m.Length, want, Severity.Error, "Sau từ \"Kính gửi\" phải có dấu hai chấm (:).", s.Ref);
+            if (_pf.IsParty && p.Italic == Tri.No)
+                Add(Severity.Error, p, "Từ \"" + want.Trim().TrimEnd(':') + "\" phải là chữ nghiêng.", s.Ref, new Fix { Kind = FixKind.PrefixItalic, Length = want.Trim().Length });
             var after = index + 1 < _doc.Paragraphs.Count ? _doc.Paragraphs[index + 1] : null;
             bool list = after != null && after.Role == Role.KinhGuiItem;
             if (!alone && !list && p.Align != Align.Center)

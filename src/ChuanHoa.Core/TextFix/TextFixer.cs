@@ -42,6 +42,7 @@ namespace ChuanHoa.Core
         private static readonly Rule[] Typing =
         {
             Fix(@"(?<=\S) {2,}(?=\S)", " ", "Thừa khoảng trắng"),
+            Fix(@"(?<=[\p{L}\p{N}\)”]) +([,;])(?=\p{L})", "$1 ", "Khoảng trắng phải đặt sau dấu câu, không đặt trước"),
             Fix(@"(?<=[\p{L}\p{N}\)”""]) +(?=[,;:!\?](\s|$))", "", "Thừa khoảng trắng trước dấu câu"),
             Fix(@"(?<=[\p{L}\p{N}\)”""]) +(?=\.(\s|$))", "", "Thừa khoảng trắng trước dấu chấm"),
             Fix(@"(?<=\() +(?=\S)", "", "Thừa khoảng trắng sau dấu mở ngoặc"),

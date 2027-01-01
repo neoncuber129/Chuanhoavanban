@@ -66,18 +66,15 @@ namespace ChuanHoa.AddIn
             var result = new FixResult();
             InOneUndo(doc, undoName, () =>
             {
-                var first = true;
                 // Sửa chữ có thể làm lộ ra lỗi khác (ví dụ bỏ Tab đầu dòng rồi mới thấy sai độ lùi), nên lặp tới khi ổn định.
-                for (int pass = 0; pass < 6; pass++)
+                for (int pass = 0; pass < 9; pass++)
                 {
                     var c = Check(doc, st);
                     var todo = c.Issues.Where(i => i.AutoFix && filter(i)).ToList();
-                    var legacy = todo.Where(i => i.Fix.Kind == FixKind.ConvertLegacy).ToList();
-                    if (legacy.Count > 0) todo = legacy;
+                    todo = Stage(todo);
                     result.After = c;
                     if (todo.Count == 0) return;
-                    if (first || legacy.Count == 0) Summarize(todo, result.Summary);
-                    first = false;
+                    Summarize(todo, result.Summary);
                     int n = new WordFixer(doc, c.Snapshot, c.Profile).Apply(todo);
                     result.Fixed += n;
                     if (n == 0) return;
@@ -85,6 +82,19 @@ namespace ChuanHoa.AddIn
                 result.After = Check(doc, st);
             });
             return result;
+        }
+
+        /// <summary>
+        /// Chữ phải đúng bảng mã thì mới nhận diện được thành phần; lề và bề rộng cột phải xong thì mới tính được độ dài đường kẻ.
+        /// </summary>
+        internal static List<Issue> Stage(List<Issue> todo)
+        {
+            foreach (var pick in new Func<Issue, bool>[] { i => i.Fix.Kind == FixKind.ConvertLegacy, i => i.Paragraph < 0, i => i.Fix.Kind == FixKind.FitTable })
+            {
+                var part = todo.Where(pick).ToList();
+                if (part.Count > 0) return part;
+            }
+            return todo;
         }
 
         public static bool FixOne(Word.Document doc, CheckResult c, Issue issue)
@@ -142,7 +152,9 @@ namespace ChuanHoa.AddIn
                 case FixKind.Italic:
                 case FixKind.Underline:
                 case FixKind.PrefixBold:
+                case FixKind.PrefixItalic:
                 case FixKind.UpperCase: return "Kiểu chữ";
+                case FixKind.FitTable:
                 case FixKind.Align:
                 case FixKind.FirstLine:
                 case FixKind.LeftIndent:

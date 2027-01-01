@@ -83,6 +83,7 @@ namespace ChuanHoa.AddIn
                 case FixKind.Italic: r.Font.Italic = (int)f.Value; break;
                 case FixKind.Underline: r.Font.Underline = f.Value > 0 ? Word.WdUnderline.wdUnderlineSingle : Word.WdUnderline.wdUnderlineNone; break;
                 case FixKind.PrefixBold: _doc.Range(r.Start, Math.Min(r.End - 1, r.Start + f.Length)).Font.Bold = 1; break;
+                case FixKind.PrefixItalic: _doc.Range(r.Start, Math.Min(r.End - 1, r.Start + f.Length)).Font.Italic = 1; break;
                 case FixKind.BlackText: r.Font.Color = Word.WdColor.wdColorAutomatic; break;
                 case FixKind.UpperCase: r.Case = Word.WdCharacterCase.wdUpperCase; break;
                 case FixKind.Align: pf.Alignment = (Word.WdParagraphAlignment)(int)f.Value; break;
@@ -116,9 +117,23 @@ namespace ChuanHoa.AddIn
                         pf.LineSpacing = (float)f.Value;
                     }
                     break;
+                case FixKind.FitTable: FitTable(r, f.Value); break;
                 default: return false;
             }
             return true;
+        }
+
+        private void FitTable(Word.Range r, double needRight)
+        {
+            var t = r.Tables[1];
+            var ps = r.Sections[1].PageSetup;
+            double area = ps.PageWidth - ps.LeftMargin - ps.RightMargin - ps.Gutter;
+            double left = t.Cell(1, 1).Width, right = t.Cell(1, 2).Width, pad = t.Cell(1, 2).LeftPadding + t.Cell(1, 2).RightPadding;
+            double k = area / (left + right);
+            right = Math.Min(area * 0.72, Math.Max(right * k, needRight + pad));
+            t.AllowAutoFit = false;
+            t.Rows.LeftIndent = 0;
+            foreach (Word.Cell c in t.Range.Cells) c.Width = (float)(c.ColumnIndex == 1 ? area - right : right);
         }
 
         private void SetFont(Word.Range r, string name)
@@ -220,7 +235,7 @@ namespace ChuanHoa.AddIn
             float side = (float)Math.Max(0, (avail - width * i.Fix.Value) / 2);
             pf.LeftIndent = side;
             pf.RightIndent = side;
-            var b = next.Paragraphs[1].Borders[Word.WdBorderType.wdBorderTop];
+            var b = pf.Borders[Word.WdBorderType.wdBorderTop];
             b.LineStyle = Word.WdLineStyle.wdLineStyleSingle;
             b.LineWidth = Word.WdLineWidth.wdLineWidth075pt;
             b.Color = Word.WdColor.wdColorAutomatic;
@@ -294,6 +309,8 @@ namespace ChuanHoa.AddIn
         private void FixPageNumber(Word.Section sec)
         {
             sec.PageSetup.DifferentFirstPageHeaderFooter = -1;
+            // Số trang nằm gọn trong lề trên, không sát dòng chữ đầu trang.
+            if (sec.PageSetup.HeaderDistance > Units.Mm(10)) sec.PageSetup.HeaderDistance = (float)Units.Mm(10);
             foreach (Word.HeaderFooter hf in sec.Footers) RemoveNumber(hf.Range);
             RemoveNumber(sec.Headers[Word.WdHeaderFooterIndex.wdHeaderFooterFirstPage].Range);
 

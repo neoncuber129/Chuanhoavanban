@@ -19,6 +19,7 @@
       <EmbedInteropTypes>true</EmbedInteropTypes>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Microsoft.CSharp" />
     <EmbeddedResource Include="Ribbon.xml" LogicalName="Ribbon.xml" />
     <InternalsVisibleTo Include="ChuanHoa.WordTests" />
   </ItemGroup>

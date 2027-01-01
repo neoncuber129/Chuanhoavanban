@@ -33,6 +33,7 @@ namespace ChuanHoa.Core
             CheckDocument();
             foreach (var s in _doc.Sections) CheckSection(s);
             for (int i = 0; i < _doc.Paragraphs.Count; i++) CheckParagraph(i);
+            CheckLayoutTables();
             CheckLines();
             CheckBlankParagraphs();
             return _out.OrderBy(x => x.Paragraph).ToList();
@@ -198,6 +199,7 @@ namespace ChuanHoa.Core
             {
                 CheckStyle(p, spec);
                 if (Roles.IsContent(p.Role)) CheckLayout(index, p);
+                else CheckCompact(p, spec);
                 if (!p.HasObject && !p.LegacyFont) CheckWording(index, p, spec);
             }
             if (_opt.Typing && !p.HasObject && !p.LegacyFont) CheckTyping(p);
@@ -252,9 +254,43 @@ namespace ChuanHoa.Core
             var next = index + 1 < _doc.Paragraphs.Count ? _doc.Paragraphs[index + 1] : null;
             if (next != null && !next.InTable && Roles.IsContent(next.Role) && p.After + next.Before < b.MinSpacing - 0.1)
                 Add(Severity.Error, p, "Khoảng cách với đoạn sau là " + N(p.After + next.Before) + "pt, tối thiểu " + N(b.MinSpacing) + "pt.", b.Ref,
-                    F(FixKind.SpaceAfter, Math.Max(b.MinSpacing, _opt.SpaceAfter ?? 0)));
+                    F(FixKind.SpaceAfter, SpaceAfterTarget()));
 
             CheckLineSpacing(p, b);
+        }
+
+        /// <summary>Phần đầu, chữ ký, nơi nhận: các dòng cách nhau dòng đơn.</summary>
+        private void CheckCompact(ParagraphInfo p, RoleSpec s)
+        {
+            if (!p.InTable && p.Role != Role.RecipientLabel && p.Role != Role.RecipientItem) return;
+            if (p.LineRule != LineRule.Single && !(p.LineRule == LineRule.Multiple && Math.Abs(p.LineSpacing - 12) < 0.3))
+                Add(Severity.Warning, p, s.Name + ": các dòng nên cách nhau dòng đơn.", s.Ref, new Fix { Kind = FixKind.LineSpacing, LineRule = LineRule.Single, Value = 12 });
+            if (p.After > 6.1) Add(Severity.Warning, p, s.Name + ": khoảng trống bên dưới quá rộng.", s.Ref, F(FixKind.SpaceAfter, 0));
+            if (p.Before > 6.1) Add(Severity.Warning, p, s.Name + ": khoảng trống bên trên quá rộng.", s.Ref, F(FixKind.SpaceBefore, 0));
+        }
+
+        /// <summary>Quốc hiệu, tiêu đề Đảng phải nằm trọn một dòng; bảng không được tràn khỏi vùng chữ.</summary>
+        private void CheckLayoutTables()
+        {
+            if (_doc.Sections.Count == 0 || _doc.Sections[0].Landscape) return;
+            var s = _doc.Sections[0];
+            double area = s.PageWidth - s.Left - s.Right;
+            foreach (var g in _doc.Paragraphs.Where(p => p.InTable && p.TableWidth > 0 && p.Role != Role.DataTable && p.Role != Role.Empty).GroupBy(p => p.Table))
+            {
+                double need = 0;
+                ParagraphInfo narrow = null;
+                foreach (var p in g.Where(p => p.Role == Role.National || p.Role == Role.Motto || p.Role == Role.PartyTitle))
+                {
+                    double w = p.UnitWidth * TargetSize(_pf[p.Role] ?? _pf[Role.Agency]) + 4;
+                    need = Math.Max(need, w);
+                    if (w > p.CellWidth + 0.5 && narrow == null) narrow = p;
+                }
+                var first = g.First();
+                if (narrow != null)
+                    Add(Severity.Warning, narrow, (_pf[narrow.Role] ?? _pf[Role.Agency]).Name + " bị xuống dòng vì cột quá hẹp.", null, F(FixKind.FitTable, need));
+                else if (first.TableWidth > area + 12)
+                    Add(Severity.Warning, first, "Bảng trình bày rộng quá vùng chữ, tràn sang lề phải.", null, F(FixKind.FitTable, need));
+            }
         }
 
         /// <summary>Mức thụt đầu dòng đang dùng nhiều nhất nếu hợp lệ, để cả văn bản thống nhất.</summary>
@@ -269,9 +305,30 @@ namespace ChuanHoa.Core
             return o.HasValue && b.FirstLine.Contains(o.Value) ? o.Value : b.FirstLine[0];
         }
 
+        /// <summary>Khoảng cách đoạn hợp lệ đang dùng nhiều nhất, để đoạn được sửa đồng đều với phần còn lại.</summary>
+        private double SpaceAfterTarget()
+        {
+            var b = _pf.Body;
+            var top = _doc.Paragraphs.Where(p => Roles.IsIndented(p.Role) && p.After >= b.MinSpacing && p.After <= 12)
+                .GroupBy(p => p.After).OrderByDescending(g => g.Count()).FirstOrDefault();
+            return top != null ? top.Key : Math.Max(b.MinSpacing, _opt.SpaceAfter ?? 0);
+        }
+
+        /// <summary>Giãn dòng hợp lệ đang dùng nhiều nhất; không có thì theo cài đặt.</summary>
+        private double LineTarget(BodySpec b)
+        {
+            bool exact = b.LineMode == "exactly";
+            var top = _doc.Paragraphs.Where(p => Roles.IsIndented(p.Role))
+                .Select(p => exact ? (p.LineRule == LineRule.Exactly ? p.LineSpacing : 0)
+                    : p.LineRule == LineRule.Single ? 1 : p.LineRule == LineRule.OneAndHalf ? 1.5 : p.LineRule == LineRule.Multiple ? p.LineSpacing / 12 : 0)
+                .Where(v => v > 0 && b.Line.Contains(v, 0.01))
+                .GroupBy(v => Math.Round(v, 3)).OrderByDescending(g => g.Count()).FirstOrDefault();
+            return top != null ? top.Key : Clamp(_opt.LineSpacing ?? b.Line.Default, b.Line);
+        }
+
         private void CheckLineSpacing(ParagraphInfo p, BodySpec b)
         {
-            double want = Clamp(_opt.LineSpacing ?? b.Line.Default, b.Line);
+            double want = LineTarget(b);
             if (b.LineMode == "exactly")
             {
                 if (p.LineRule == LineRule.Exactly && b.Line.Contains(p.LineSpacing)) return;

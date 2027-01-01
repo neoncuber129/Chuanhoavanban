@@ -184,6 +184,32 @@ namespace ChuanHoa.Core.Tests
         }
 
         [Fact]
+        public void Quoc_hieu_bi_xuong_dong_vi_cot_hep()
+        {
+            Has(d => { var p = d["CỘNG"]; p.UnitWidth = 21; p.CellWidth = 220; p.TableWidth = 450; }, FixKind.FitTable);
+            Has(d => { foreach (var p in d.M.Paragraphs.Where(x => x.InTable)) { p.CellWidth = 300; p.TableWidth = 600; } }, FixKind.FitTable);
+        }
+
+        [Fact]
+        public void Bien_ban_co_hai_nguoi_ky()
+        {
+            var d = Docs.Decision();
+            var ps = d.M.Paragraphs;
+            ps.RemoveAll(p => p.Table == 1);
+            string[][] cols = { new[] { "THƯ KÝ", "", "", "Họ và tên" }, new[] { "CHỦ TỌA", "", "", "Nguyễn Văn A" } };
+            for (int c = 0; c < 2; c++)
+                foreach (var t in cols[c]) ps.Add(new ParagraphInfo { Text = t, Table = 5, Row = 1, Column = c + 1, Bold = Tri.Yes, Align = Align.Center });
+            ps.Add(new ParagraphInfo { Text = "Nơi nhận:" });
+            ps.Insert(ps.Count - 1, new ParagraphInfo { Table = 5, Row = 99, Column = 99 }); // dấu kết hàng của Word
+            d["Về việc"].Text = "thực hiện nhiệm vụ chuyển đổi số";
+            for (int k = 0; k < ps.Count; k++) ps[k].Index = k;
+            d.Check();
+            Assert.Equal(Role.Abstract, d["thực hiện"].Role);
+            Assert.Equal(2, ps.Count(p => p.Role == Role.SignName));
+            Assert.Equal(Role.RecipientLabel, ps.Last().Role);
+        }
+
+        [Fact]
         public void Cong_van()
         {
             var d = Docs.Decision();
