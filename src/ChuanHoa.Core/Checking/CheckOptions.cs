@@ -11,5 +11,7 @@ namespace ChuanHoa.Core
         public double? SpaceAfter;
         /// <summary>Kèm gợi ý viết hoa và lỗi gõ.</summary>
         public bool Typing = true;
+        /// <summary>Theo đúng chuẩn, không giữ cách trình bày riêng. Dùng khi tạo văn bản mới từ mẫu.</summary>
+        public bool Strict;
     }
 }

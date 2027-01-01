@@ -43,11 +43,13 @@ namespace ChuanHoa.AddIn
     internal static class Engine
     {
 
-        public static CheckResult Check(Word.Document doc, Settings st)
+        public static CheckResult Check(Word.Document doc, Settings st, bool strict = false)
         {
             var snap = WordReader.Read(doc);
             var pf = st.FixedProfile ?? Classifier.Detect(snap.Model) ?? Profile.Nd30;
-            return new CheckResult { Profile = pf, Snapshot = snap, Issues = Checker.Check(snap.Model, pf, st.OptionsFor(pf)) };
+            var opt = st.OptionsFor(pf);
+            opt.Strict = strict;
+            return new CheckResult { Profile = pf, Snapshot = snap, Issues = Checker.Check(snap.Model, pf, opt) };
         }
 
         /// <summary>Lý do không được sửa văn bản; null nếu sửa được.</summary>
@@ -61,7 +63,8 @@ namespace ChuanHoa.AddIn
         }
 
         /// <param name="filter">Chọn nhóm lỗi cần sửa; chỉ những lỗi được phép tự sửa mới tới đây.</param>
-        public static FixResult FixAll(Word.Document doc, Settings st, Func<Issue, bool> filter, string undoName)
+        /// <param name="layout">Dàn lại trang để khối chữ ký không đứng lẻ.</param>
+        public static FixResult FixAll(Word.Document doc, Settings st, Func<Issue, bool> filter, string undoName, bool layout = true)
         {
             var result = new FixResult();
             InOneUndo(doc, undoName, () =>
@@ -73,12 +76,17 @@ namespace ChuanHoa.AddIn
                     var todo = c.Issues.Where(i => i.AutoFix && filter(i)).ToList();
                     todo = Stage(todo);
                     result.After = c;
-                    if (todo.Count == 0) return;
+                    if (todo.Count == 0) break;
                     Summarize(todo, result.Summary);
                     int n = new WordFixer(doc, c.Snapshot, c.Profile).Apply(todo);
                     result.Fixed += n;
-                    if (n == 0) return;
+                    if (n == 0) break;
+                    result.After = null;
                 }
+                if (result.After == null) result.After = Check(doc, st);
+                if (!layout || !new PageFitter(doc, result.After.Snapshot, result.After.Profile).Apply()) return;
+                result.Fixed++;
+                result.Summary.Add("Dàn trang: giữ khối chữ ký liền với nội dung");
                 result.After = Check(doc, st);
             });
             return result;
@@ -100,7 +108,8 @@ namespace ChuanHoa.AddIn
         public static bool FixOne(Word.Document doc, CheckResult c, Issue issue)
         {
             int n = 0;
-            InOneUndo(doc, "Sửa lỗi thể thức", () => n = new WordFixer(doc, c.Snapshot, c.Profile).Apply(new[] { issue }));
+            InOneUndo(doc, "Sửa lỗi thể thức", () => n = new WordFixer(doc, c.Snapshot, c.Profile).Apply(
+                new[] { issue }.Concat((issue.Also ?? new List<int>()).Select(p => new Issue { Paragraph = p, Role = issue.Role, Fix = issue.Fix }))));
             return n > 0;
         }
 

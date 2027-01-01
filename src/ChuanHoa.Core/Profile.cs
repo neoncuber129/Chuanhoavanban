@@ -72,6 +72,12 @@ namespace ChuanHoa.Core
         /// <summary>Dấu ngăn cách bên dưới: "*" hoặc "-----".</summary>
         [DataMember(Name = "mark")] public string Mark;
         [DataMember(Name = "ref")] public string Ref;
+        /// <summary>
+        /// Thuộc tính được giữ theo cách trình bày thống nhất của văn bản: "bold", "upper", "align", "size", "indent".
+        /// </summary>
+        [DataMember(Name = "flex")] public string[] Flex;
+
+        public bool IsFlexible(string attr) { return Flex != null && Array.IndexOf(Flex, attr) >= 0; }
 
         public Role Role { get { return (Role)Enum.Parse(typeof(Role), RoleName); } }
     }

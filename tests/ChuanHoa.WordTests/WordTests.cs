@@ -128,9 +128,9 @@ namespace ChuanHoa.WordTests
 
             var m = r.After.Snapshot.Model;
             var text = string.Join("\n", m.Paragraphs.Select(p => p.Text));
-            foreach (var s in new[] { "UBND TỈNH LÂM ĐỒNG", "Số: 05/QĐ-SNV", "Lâm Đồng, ngày 05 tháng 01 năm 2027", "Độc lập - Tự do - Hạnh phúc", "Căn cứ Luật Tổ chức chính quyền địa phương;",
-                "Chánh Văn phòng Sở.", "Điều 1. Thành lập Tổ công tác chuyển đổi số của Sở Nội vụ, gồm", "a) Phân công", "- Lưu: VT, TCCB.", "KT. GIÁM ĐỐC", "Nguyễn Văn A" })
-                Assert.Contains(s, text);
+            foreach (var s in new[] { "UBND TỈNH LÂM ĐỒNG", "Số: 5/QĐ-SNV", "Lâm Đồng, ngày 5 tháng 1 năm 2027", "Độc lập - Tự do - Hạnh phúc", "Căn cứ Luật Tổ chức chính quyền địa phương,",
+                "Chánh Văn phòng Sở;", "Điều 1. Thành lập Tổ công tác chuyển đổi số của Sở Nội vụ, gồm", "a. Phân công", "- Lưu VT, TCCB", "KT. GIÁM ĐỐC", "NGUYỄN VĂN A" })
+                Assert.Contains(s, text); // câu chữ của người soạn chỉ được nhắc, không tự đổi
             Assert.Equal(Tri.Mixed, m.Paragraphs.Single(p => p.Text.StartsWith("Nội dung có phần")).Bold);
             Assert.DoesNotContain(m.Paragraphs, p => p.Role == Role.National && p.UnitWidth * 13 > p.CellWidth);
             var sec = m.Sections[0];
@@ -147,6 +147,148 @@ namespace ChuanHoa.WordTests
             Assert.Equal(before, State());
         }
 
+    }
+
+    /// <summary>Những chỗ add-in phải tự thích ứng theo văn bản.</summary>
+    public abstract class LinhDongBase : WordTestBase
+    {
+        protected LinhDongBase(WordHost h) : base(h) { }
+
+        protected void Start(string[] agency)
+        {
+            Header(agency, new[] { "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", "Độc lập - Tự do - Hạnh phúc", "Lâm Đồng, ngày 15 tháng 01 năm 2027" });
+            Add("");
+            Add("KẾ HOẠCH");
+            Add("Triển khai chuyển đổi số năm 2027");
+            Add("");
+        }
+
+        protected Word.Paragraph At(string starts) { return _doc.Paragraphs.Cast<Word.Paragraph>().First(p => p.Range.Text.StartsWith(starts)); }
+
+        protected static int Page(Word.Range r) { return (int)r.get_Information(Word.WdInformation.wdActiveEndPageNumber); }
+
+        protected static void Near(double want, double got) { Assert.True(Math.Abs(want - got) < 0.2, want + " khác " + got); }
+
+        protected void Stable()
+        {
+            var once = State();
+            Assert.Equal(0, Fix().Fixed);
+            Assert.Equal(once, State());
+        }
+    }
+
+    public class LinhDongNoiDungTests : LinhDongBase
+    {
+        public LinhDongNoiDungTests(WordHost h) : base(h) { }
+
+        [Fact]
+        public void De_muc_va_danh_sach_theo_thoi_quen_van_ban()
+        {
+            Start(new[] { "UBND TỈNH LÂM ĐỒNG", "TRUNG TÂM PHÁT TRIỂN HẠ TẦNG KỸ THUẬT", "VÀ DỊCH VỤ ĐÔ THỊ", "Số: 15/KH-TTHT" });
+            for (int k = 1; k <= 3; k++)
+            {
+                Add(new[] { "I", "II", "III" }[k - 1] + ". Nội dung phần thứ " + k).Font.Bold = 1;
+                for (int j = 0; j < 3; j++)
+                {
+                    var r = Add("- Việc số " + k + "." + j + " được giao cho các phòng chuyên môn phối hợp thực hiện và báo cáo kết quả trước ngày cuối cùng của mỗi tháng;");
+                    r.ParagraphFormat.LeftIndent = (float)Units.Cm(k == 3 && j == 2 ? 2.3 : 1.5);
+                    r.ParagraphFormat.FirstLineIndent = (float)Units.Cm(-0.5);
+                }
+                Add("Đoạn văn thường của phần này chưa được thụt đầu dòng.");
+            }
+            Add("");
+            Sign(new[] { "Nơi nhận:", "- Như trên;", "- Lưu: VT." }, new[] { "GIÁM ĐỐC", "", "", "", "Nguyễn Văn A" });
+            Save("ld-demuc-truoc");
+            var r1 = Fix();
+            Save("ld-demuc-sau");
+            Assert.True(r1.After.Issues.All(i => i.Severity == Severity.Hint && !i.AutoFix), Dump(r1.After.Issues));
+            Assert.Equal("II. Nội dung phần thứ 2\r", At("II.").Range.Text);
+            foreach (var t in new[] { "- Việc số 1.0", "- Việc số 3.2" }) // dòng lệch được kéo về cùng kiểu
+            {
+                Near(Units.Cm(1.5), At(t).LeftIndent);
+                Near(Units.Cm(-0.5), At(t).FirstLineIndent);
+            }
+            Near(Units.Cm(1.27), At("Đoạn văn").FirstLineIndent);
+            Assert.Equal(Role.Agency, r1.After.Snapshot.Model.Paragraphs.Single(p => p.Text.StartsWith("VÀ DỊCH")).Role);
+            Stable();
+
+            // Bấm sửa gợi ý: cả nhóm về chuẩn.
+            var c = Engine.Check(_doc, new Settings());
+            Assert.True(Engine.FixOne(_doc, c, c.Issues.Single(i => i.Fix?.Kind == FixKind.FirstLine)));
+            Assert.All(_doc.Paragraphs.Cast<Word.Paragraph>().Where(p => p.Range.Text.StartsWith("- Việc")), p => Near(Units.Cm(1.27), p.FirstLineIndent));
+        }
+
+        [Fact]
+        public void Nhieu_nguoi_ky_ba_cot()
+        {
+            Start(new[] { "SỞ NỘI VỤ", "Số: 15/KH-SNV" });
+            Add("Nội dung của kế hoạch được các bên thống nhất.");
+            Add(""); Add("");
+            var t = _doc.Tables.Add(_doc.Paragraphs[_doc.Paragraphs.Count].Range, 1, 3);
+            t.Cell(1, 1).Range.Text = "NGƯỜI LẬP BIỂU\r\r\r\rLê Thị C";
+            t.Cell(1, 2).Range.Text = "KẾ TOÁN TRƯỞNG\r\r\r\rTrần Văn B";
+            t.Cell(1, 3).Range.Text = "GIÁM ĐỐC\rỦy viên Hội đồng\r\r\rNguyễn Văn A";
+            var r = Fix();
+            Save("ld-bacot");
+            var ps = r.After.Snapshot.Model.Paragraphs;
+            Assert.True(r.After.Issues.All(i => i.Severity == Severity.Hint || i.Message.Contains("\"Nơi nhận\"")), Dump(r.After.Issues));
+            Assert.Equal(3, ps.Count(p => p.Role == Role.SignName && p.Bold == Tri.Yes && p.Align == Align.Center));
+            Assert.Equal(3, ps.Count(p => p.Role == Role.SignTitle && p.Bold == Tri.Yes));
+            Assert.Equal(1, ps.Count(p => p.IsBlank && !p.InTable && p.Index > ps.First(x => x.Text.StartsWith("Nội dung")).Index && p.Index < ps.First(x => x.Role == Role.SignTitle).Index));
+            Stable();
+        }
+    }
+
+    public class LinhDongTrangTests : LinhDongBase
+    {
+        public LinhDongTrangTests(WordHost h) : base(h) { }
+
+        /// <summary>Bỏ dòng cuối (thông tin trang): văn bản sang trang 2 thì được thêm số trang là đúng.</summary>
+        private static string Paragraphs(string state) { return state.Substring(0, state.TrimEnd().LastIndexOf('\n')); }
+
+        /// <summary>Thêm dần nội dung cho tới khi chữ ký chớm sang trang 2, rồi để add-in xử lý.</summary>
+        [Theory]
+        [InlineData(1.5, true)]
+        [InlineData(1, false)]
+        public void Chu_ky_khong_dung_le(double line, bool canFit)
+        {
+            Start(new[] { "UBND TỈNH LÂM ĐỒNG", "SỞ NỘI VỤ", "Số: 15/KH-SNV" });
+            Add("Nội dung mở đầu của kế hoạch.");
+            Add("");
+            Sign(new[] { "Nơi nhận:", "- Như trên;", "- Lưu: VT." }, new[] { "GIÁM ĐỐC", "", "", "", "Nguyễn Văn A" });
+            Engine.FixAll(_doc, new Settings(), i => true, "chuẩn bị", false);
+            var first = At("Nội dung mở đầu");
+            first.LineSpacingRule = Word.WdLineSpacing.wdLineSpaceMultiple;
+            first.LineSpacing = (float)(12 * line);
+            first.SpaceAfter = 6;
+            int n = line > 1 ? 10 : 16;
+            At("Nội dung mở đầu").Range.InsertBefore(string.Concat(Enumerable.Range(1, n).Select(k => "Dòng nội dung ngắn số " + k + ".\r")));
+            Assert.Equal(1, Page(_doc.Tables[2].Range));
+            while (Page(_doc.Tables[2].Range) < 2 && n < 60)
+            {
+                At("Nội dung mở đầu").Range.InsertBefore("Dòng nội dung ngắn số " + ++n + ".\r");
+                _doc.Repaginate();
+            }
+            Assert.Equal(2, Page(_doc.Tables[2].Range));
+            // Thêm vài dòng nữa để co các dòng trống cũng không đủ chỗ.
+            if (!canFit) At("Nội dung mở đầu").Range.InsertBefore("Dòng nội dung thêm.\rDòng nội dung thêm.\r");
+            Save("ld-chuky-truoc-" + line);
+            var before = State();
+            var r = Fix();
+            Save("ld-chuky-sau-" + line);
+            Assert.True(r.After.Issues.All(i => i.Severity == Severity.Hint), Dump(r.After.Issues));
+            var start = _doc.Range(_doc.Tables[2].Range.Start, _doc.Tables[2].Range.Start);
+            Assert.Equal(canFit ? 1 : 2, Page(_doc.Tables[2].Range));
+            Assert.Equal(Page(_doc.Tables[2].Range), Page(start));
+            if (!canFit)
+            {
+                // Không kéo về được thì hai dòng nội dung đi cùng, giãn dòng giữ như cũ.
+                int onLast = _doc.Paragraphs.Cast<Word.Paragraph>().Count(p => p.Range.Text.Contains("ội dung") && Page(p.Range) == 2);
+                Assert.True(onLast >= 2, "Số dòng đi cùng: " + onLast);
+                Assert.Equal(Paragraphs(before), Paragraphs(State()));
+            }
+            Stable();
+        }
     }
 
     public class DangVaBangMaTests : WordTestBase
@@ -171,7 +313,7 @@ namespace ChuanHoa.WordTests
             var ps = r.After.Snapshot.Model.Paragraphs;
             Assert.Contains(ps, p => p.Text == "*");
             Assert.Contains(ps, p => p.Text == "-----");
-            Assert.Contains(ps, p => p.Text == "Số 05-BC/ĐU");
+            Assert.Contains(ps, p => p.Text == "Số 5-BC/ĐU");
             Assert.Contains(ps, p => p.Text == "T/M BAN THƯỜNG VỤ");
             Assert.Equal(0, Fix().Fixed);
         }

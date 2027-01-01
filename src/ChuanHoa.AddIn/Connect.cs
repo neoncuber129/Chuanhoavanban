@@ -75,7 +75,7 @@ namespace ChuanHoa.AddIn
 
         public void OnTyping(Office.IRibbonControl c)
         {
-            FixWith(i => i.Typing || i.Fix.Kind == FixKind.ConvertLegacy, "Sửa lỗi gõ");
+            FixWith(i => i.Typing || i.Fix.Kind == FixKind.ConvertLegacy, "Sửa lỗi gõ", false);
         }
 
         public void OnTemplate(Office.IRibbonControl c)
@@ -103,14 +103,14 @@ namespace ChuanHoa.AddIn
         public void OnAbout(Office.IRibbonControl c)
         {
             Guard(() => MessageBox.Show(Owner(),
-                "Chuẩn hoá văn bản, phiên bản " + typeof(Connect).Assembly.GetName().Version.ToString(3) +
+                "Chuẩn hoá văn bản, phiên bản " + System.Diagnostics.FileVersionInfo.GetVersionInfo(typeof(Connect).Assembly.Location).ProductVersion.Split('+')[0] +
                 "\n\nCăn cứ:\n- " + Profile.Nd30.Source + "\n- " + Profile.Dang.Source +
                 "\n\nMọi xử lý thực hiện trên máy này, không gửi nội dung văn bản ra ngoài.", Title, MessageBoxButtons.OK, MessageBoxIcon.Information));
         }
 
         // ---------------------------------------------------------------- Hỗ trợ
 
-        private void FixWith(Func<Issue, bool> filter, string name)
+        private void FixWith(Func<Issue, bool> filter, string name, bool layout = true)
         {
             Guard(() =>
             {
@@ -118,7 +118,7 @@ namespace ChuanHoa.AddIn
                 var doc = _app.ActiveDocument;
                 if (!CanEdit(doc)) return;
                 FixResult r;
-                using (new WaitCursor()) r = Engine.FixAll(doc, _settings, filter, name);
+                using (new WaitCursor()) r = Engine.FixAll(doc, _settings, filter, name, layout);
                 var pane = ShowPane();
                 pane.Display(r.After);
                 _app.ScreenRefresh(); // để thấy kết quả ngay phía sau hộp thông báo

@@ -39,6 +39,9 @@ namespace ChuanHoa.Core
             "BAN CHAP HANH", "TO", "XI NGHIEP", "NHA MAY", "TRAM", "KHOA", "DON VI", "VKSND", "TAND"
         };
 
+        /// <summary>Từ mở đầu phần nối tiếp của một tên cơ quan bị ngắt dòng.</summary>
+        private static readonly string[] ContinuationWords = { "TINH", "THANH PHO", "QUAN", "HUYEN", "XA", "PHUONG", "THI TRAN", "THI XA", "DAC KHU", "VA", "CUA", "CAC", "TRUC THUOC" };
+
         private static readonly string[] TitleWords =
         {
             "CHU TICH", "PHO", "GIAM DOC", "TONG GIAM DOC", "BI THU", "TONG BI THU", "TRUONG", "CHANH", "THU TRUONG", "BO TRUONG",
@@ -167,6 +170,10 @@ namespace ChuanHoa.Core
             int start = lines.Count - 1;
             while (start > 0 && !OrgWords.Any(w => StartsWithWord(Vn.Fold(lines[start].Trimmed), w))) start--;
             // "ỦY BAN NHÂN DÂN" đứng sau cơ quan chủ quản luôn là đơn vị mới; "VĂN PHÒNG" đứng một mình cũng vậy.
+            // Người soạn đã tô đậm riêng cơ quan ban hành: ranh giới đó đáng tin hơn đoán theo từ khoá.
+            int bold = lines.FindIndex(l => l.Bold == Tri.Yes);
+            if (bold > 0 && lines.Skip(bold).All(l => l.Bold == Tri.Yes) && lines.Take(bold).All(l => l.Bold == Tri.No)
+                && !ContinuationWords.Any(w => StartsWithWord(Vn.Fold(lines[bold].Trimmed), w))) start = bold;
             for (int i = 0; i < lines.Count; i++) lines[i].Role = i < start ? Role.ParentAgency : Role.Agency;
         }
 
@@ -204,10 +211,19 @@ namespace ChuanHoa.Core
         private static bool LooksLikeSignature(List<ParagraphInfo> cells)
         {
             var filled = cells.Where(p => !p.IsBlank).ToList();
-            if (filled.Count == 0 || filled.Count > 14 || filled.Max(p => p.Row) > 4) return false;
+            if (filled.Count == 0 || filled.Count > 30 || filled.Max(p => p.Row) > 4) return false;
             var first = filled[0].Trimmed;
+            // Ký liên tịch, nhiều người ký: cột nào cũng mở đầu bằng chữ in hoa và có ít nhất một dòng chức vụ.
+            var tops = filled.GroupBy(p => p.Column).Select(c => c.Take(3).ToList()).ToList();
+            if (tops.Count >= 2 && tops.Count <= 4 && cells.Count(p => p.IsBlank) >= tops.Count && tops.All(c => Vn.IsUpper(c[0].Trimmed) && c.Any(IsSignerLine))) return true;
+            if (filled.Count > 14) return false;
             return Vn.IsUpper(first) && (SignPrefix.IsMatch(first) || TitleWords.Any(w => StartsWithWord(Vn.Fold(first), w)))
                 && cells.Count(p => p.IsBlank) >= 2;
+        }
+
+        private static bool IsSignerLine(ParagraphInfo p)
+        {
+            return Vn.IsUpper(p.Trimmed) && (SignPrefix.IsMatch(p.Trimmed) || TitleWords.Any(w => StartsWithWord(Vn.Fold(p.Trimmed), w)));
         }
 
         private static void MarkRecipients(List<ParagraphInfo> cell, ParagraphInfo label)
@@ -239,6 +255,9 @@ namespace ChuanHoa.Core
                     else if (!title && prev == Role.SignAuthority && blanks == 0) p.Role = Role.SignAuthority;
                     else p.Role = Role.SignTitle;
                 }
+                // Chức vụ, cấp bậc ghi kèm bằng chữ thường phía trên họ tên: không chắc là gì nên giữ nguyên.
+                else if (blanks == 0 && !last && !cell[i + 1].IsBlank) { }
+                else if (prev != Role.Empty && blanks == 0 && TitleWords.Any(w => StartsWithWord(Vn.Fold(t), w))) { }
                 else if (prev != Role.Empty && !t.Any(char.IsDigit) && t.Length < 50 && Vn.WordCount(t) >= 2 && Vn.WordCount(t) <= 8 && char.IsUpper(t[0]))
                     p.Role = Role.SignName;
                 if (p.Role != Role.Unknown) prev = p.Role;

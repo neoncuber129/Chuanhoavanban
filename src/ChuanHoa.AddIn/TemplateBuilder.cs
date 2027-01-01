@@ -131,11 +131,11 @@ namespace ChuanHoa.AddIn
             w.Finish();
 
             var fixedTo = new Settings { ProfileId = pf.Id, Nd30 = st.Nd30, Dang = st.Dang };
-            var snap = Engine.Check(doc, fixedTo);
+            var snap = Engine.Check(doc, fixedTo, true);
             for (int pass = 0; pass < 8 && snap.Issues.Any(i => i.AutoFix); pass++)
             {
                 new WordFixer(doc, snap.Snapshot, pf).Apply(Engine.Stage(snap.Issues.Where(i => i.AutoFix).ToList()));
-                snap = Engine.Check(doc, fixedTo);
+                snap = Engine.Check(doc, fixedTo, true);
             }
             // Văn bản mới một trang: vẫn đặt sẵn số trang cho các trang sau.
             new WordFixer(doc, snap.Snapshot, pf).Apply(new[] { new Issue { Section = 0, Fix = new Fix { Kind = FixKind.PageNumber } } });

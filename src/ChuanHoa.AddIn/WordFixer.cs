@@ -90,7 +90,7 @@ namespace ChuanHoa.AddIn
                 case FixKind.FirstLine:
                     // Độ lùi tính theo "ký tự" được ưu tiên hơn point, phải xoá trước.
                     pf.CharacterUnitLeftIndent = 0; pf.CharacterUnitFirstLineIndent = 0;
-                    pf.LeftIndent = 0; pf.FirstLineIndent = (float)f.Value;
+                    pf.LeftIndent = (float)f.Left; pf.FirstLineIndent = (float)f.Value;
                     break;
                 case FixKind.LeftIndent:
                     pf.CharacterUnitLeftIndent = 0; pf.CharacterUnitFirstLineIndent = 0; pf.CharacterUnitRightIndent = 0;
@@ -117,20 +117,23 @@ namespace ChuanHoa.AddIn
                         pf.LineSpacing = (float)f.Value;
                     }
                     break;
-                case FixKind.FitTable: FitTable(r, f.Value); break;
+                case FixKind.FitTable: FitTable(r, f.Value, f.Left); break;
                 default: return false;
             }
             return true;
         }
 
-        private void FitTable(Word.Range r, double needRight)
+        private void FitTable(Word.Range r, double needRight, double needLeft)
         {
             var t = r.Tables[1];
             var ps = r.Sections[1].PageSetup;
             double area = ps.PageWidth - ps.LeftMargin - ps.RightMargin - ps.Gutter;
             double left = t.Cell(1, 1).Width, right = t.Cell(1, 2).Width, pad = t.Cell(1, 2).LeftPadding + t.Cell(1, 2).RightPadding;
             double k = area / (left + right);
-            right = Math.Min(area * 0.72, Math.Max(right * k, needRight + pad));
+            right *= k;
+            // Cột trái cần thêm chỗ: nhường phần cột phải không dùng tới.
+            if (needLeft > 0) right = Math.Min(right, area - needLeft - t.Cell(1, 1).LeftPadding - t.Cell(1, 1).RightPadding);
+            right = Math.Min(area * 0.72, Math.Max(right, needRight + pad));
             t.AllowAutoFit = false;
             t.Rows.LeftIndent = 0;
             foreach (Word.Cell c in t.Range.Cells) c.Width = (float)(c.ColumnIndex == 1 ? area - right : right);

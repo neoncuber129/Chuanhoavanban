@@ -13,6 +13,9 @@ namespace ChuanHoa.Core
         private readonly CheckOptions _opt;
         private readonly List<Issue> _out = new List<Issue>();
         private double _header, _body;
+        /// <summary>null khi kiểm tra đúng chuẩn tuyệt đối.</summary>
+        private Habits _habits;
+        private readonly Dictionary<string, Issue> _kept = new Dictionary<string, Issue>();
 
         private Checker(DocumentModel doc, Profile pf, CheckOptions opt)
         {
@@ -30,12 +33,14 @@ namespace ChuanHoa.Core
         {
             _header = HeaderBase();
             _body = BodyBase();
+            if (!_opt.Strict) _habits = new Habits(_doc, _pf);
             CheckDocument();
             foreach (var s in _doc.Sections) CheckSection(s);
             for (int i = 0; i < _doc.Paragraphs.Count; i++) CheckParagraph(i);
             CheckLayoutTables();
             CheckLines();
             CheckBlankParagraphs();
+            foreach (var i in _kept.Values) i.Message = (i.Also.Count + 1) + " " + i.Message;
             return _out.OrderBy(x => x.Paragraph).ToList();
         }
 
@@ -91,6 +96,25 @@ namespace ChuanHoa.Core
             };
             _out.Add(i);
             return i;
+        }
+
+        /// <summary>Việc nên làm nhưng thuộc quyền người soạn: chỉ nhắc, bấm vào mới sửa.</summary>
+        private Issue Soft(Issue i)
+        {
+            if (!_opt.Strict) { i.Severity = Severity.Hint; i.Auto = false; }
+            return i;
+        }
+
+        /// <summary>Khác chuẩn nhưng thống nhất trong văn bản: giữ nguyên, gộp thành một gợi ý cho cả nhóm.</summary>
+        private void Keep(ParagraphInfo p, RoleSpec s, string what, Fix standard)
+        {
+            string name = p.Role == Role.Body ? "gạch đầu dòng" : "\"" + s.Name + "\"";
+            string key = p.Role + Habits.Marker(p) + what;
+            Issue i;
+            if (_kept.TryGetValue(key, out i)) { i.Also.Add(p.Index); return; }
+            i = Add(Severity.Hint, p, name + " " + what + ": khác quy định nhưng thống nhất nên được giữ. Bấm sửa để đưa cả nhóm về chuẩn.", s.Ref, standard, false);
+            i.Also = new List<int>();
+            _kept[key] = i;
         }
 
         private static Fix F(FixKind k, double v = 0, string text = null) { return new Fix { Kind = k, Value = v, Text = text }; }
@@ -208,6 +232,8 @@ namespace ChuanHoa.Core
         private void CheckStyle(ParagraphInfo p, RoleSpec s)
         {
             double target = TargetSize(s);
+            var size = _habits == null ? null : _habits.Size(s);
+            if (size.HasValue && size.Value >= s.Min - 0.01 && size.Value <= s.Max + 0.01) target = size.Value; // trong khoảng cho phép: theo cỡ đang dùng
             if (!p.Size.HasValue)
                 Add(Severity.Error, p, s.Name + ": cỡ chữ không thống nhất trong đoạn, cần " + N(target) + ".", s.Ref, F(FixKind.Size, target));
             else if (p.Size.Value < s.Min - 0.01 || p.Size.Value > s.Max + 0.01)
@@ -215,12 +241,32 @@ namespace ChuanHoa.Core
             else if (!string.IsNullOrEmpty(s.Follow) && Math.Abs(p.Size.Value - target) > 0.01)
                 Add(Severity.Warning, p, s.Name + ": cỡ chữ " + N(p.Size.Value) + " chưa đồng bộ với các phần khác, nên là " + N(target) + ".", s.Ref, F(FixKind.Size, target));
 
-            Toggle(p, s, p.Bold, s.Bold, FixKind.Bold, "đậm");
+            var bold = _habits == null || !s.Bold.HasValue ? null : _habits.Bold(s);
+            if (bold.HasValue && bold != Tri.Mixed && (bold == Tri.Yes) != s.Bold.Value)
+            {
+                if (p.Bold == bold) Keep(p, s, bold == Tri.Yes ? "chữ đậm" : "không đậm", F(FixKind.Bold, s.Bold.Value ? 1 : 0));
+                else Add(Severity.Warning, p, s.Name + ": đậm nhạt chưa thống nhất với các đề mục cùng loại.", s.Ref, F(FixKind.Bold, bold == Tri.Yes ? 1 : 0));
+            }
+            else Toggle(p, s, p.Bold, s.Bold, FixKind.Bold, "đậm");
             Toggle(p, s, p.Italic, s.Italic, FixKind.Italic, "nghiêng");
             Toggle(p, s, p.Underline, s.Underline, FixKind.Underline, "gạch chân");
 
-            if (s.Upper && p.Text.Any(char.IsLower) && !p.LegacyFont)
+            bool lower = p.Text.Any(char.IsLower);
+            if (s.Upper && !p.LegacyFont && _habits != null && _habits.Upper(s) == false)
+            {
+                if (lower) Keep(p, s, "chữ in thường", F(FixKind.UpperCase));
+                // Không tự hạ chữ hoa: máy không biết đâu là tên riêng.
+                else Add(Severity.Hint, p, s.Name + " này viết in hoa, các đề mục cùng loại viết in thường.", s.Ref, null);
+            }
+            else if (s.Upper && lower && !p.LegacyFont)
                 Add(Severity.Error, p, s.Name + " phải viết in hoa.", s.Ref, F(FixKind.UpperCase));
+            var align = s.Center && _habits != null ? _habits.Alignment(s) : null;
+            if (align.HasValue && align != Align.Center && align != Align.Other)
+            {
+                if (p.Align == align) Keep(p, s, AlignName(align.Value), F(FixKind.Align, (int)Align.Center));
+                else Add(Severity.Warning, p, s.Name + ": canh lề chưa thống nhất với các đề mục cùng loại.", s.Ref, F(FixKind.Align, (int)align.Value));
+                return;
+            }
             if (s.Center && p.Align != Align.Center)
                 Add(Severity.Error, p, s.Name + " phải canh giữa.", s.Ref, F(FixKind.Align, (int)Align.Center));
             if (s.Center && (Math.Abs(p.FirstLine) > 1 || Math.Abs(p.Left - p.Right) > 3))
@@ -233,10 +279,44 @@ namespace ChuanHoa.Core
             Add(Severity.Error, p, s.Name + (want.Value ? ": phải là chữ " : ": không được ") + word + ".", s.Ref, F(kind, want.Value ? 1 : 0));
         }
 
+        private static string AlignName(Align a)
+        {
+            return a == Align.Left ? "canh trái" : a == Align.Right ? "canh phải" : a == Align.Center ? "canh giữa" : "canh đều";
+        }
+
+        /// <returns>true nếu đoạn theo kiểu thụt dòng, canh lề riêng của đề mục, danh sách.</returns>
+        private bool OwnLayout(ParagraphInfo p)
+        {
+            var s = _pf[p.Role];
+            if (_habits == null || s == null) return false;
+            if (p.Role == Role.RomanHeading && _habits.Alignment(s) == Align.Center)
+            {
+                if (p.Align == Align.Center) Keep(p, s, "canh giữa", F(FixKind.Align, (int)Align.Justify));
+                else Add(Severity.Warning, p, s.Name + ": canh lề chưa thống nhất với các đề mục cùng loại.", s.Ref, F(FixKind.Align, (int)Align.Center));
+                if (Math.Abs(p.FirstLine) > 1 || Math.Abs(p.Left - p.Right) > 3)
+                    Add(Severity.Warning, p, s.Name + " bị lệch tâm do thụt lề.", s.Ref, F(FixKind.LeftIndent, 0));
+                return true;
+            }
+            var own = _habits.IndentOf(p, _pf);
+            if (!own.HasValue) return false;
+            var v = own.Value;
+            // Kiểu thụt trùng chuẩn thì để quy tắc chung xử lý.
+            if (Math.Abs(v.Left) <= 1 && _pf.Body.FirstLine.Any(x => Math.Abs(x - Units.ToCm(v.First)) <= _pf.Body.FirstLineTolerance)) return false;
+            if (v.Same(new Habits.Indent { Left = p.Left, First = p.FirstLine }))
+                Keep(p, s, v.First < -1 ? "lùi " + N(Units.ToCm(v.Left + v.First)) + " cm, dòng sau thụt " + N(Units.ToCm(v.Left)) + " cm" : "lùi " + N(Units.ToCm(v.Left + v.First)) + " cm",
+                    F(FixKind.FirstLine, Units.Cm(FirstLineTarget())));
+            else
+                Add(Severity.Warning, p, "Độ lùi chưa thống nhất với các dòng cùng loại.", s.Ref, new Fix { Kind = FixKind.FirstLine, Value = v.First, Left = v.Left });
+            var want = _habits.LeftList(p, _pf) ? Align.Left : Align.Justify;
+            if (p.Align != want) Add(Severity.Error, p, "Canh lề chưa thống nhất với nội dung cùng loại.", _pf.Body.Ref, F(FixKind.Align, (int)want));
+            if (Math.Abs(p.Right) > 1) Add(Severity.Error, p, "Đoạn bị thụt ở lề phải.", _pf.Body.Ref, F(FixKind.RightIndent, 0));
+            return true;
+        }
+
         private void CheckLayout(int index, ParagraphInfo p)
         {
             var b = _pf.Body;
-            if (Roles.IsIndented(p.Role))
+            if (Roles.IsIndented(p.Role) && !OwnLayout(p))
             {
                 if (p.Align != Align.Justify)
                     Add(Severity.Error, p, "Nội dung phải canh đều hai lề.", b.Ref, F(FixKind.Align, (int)Align.Justify));
@@ -265,8 +345,22 @@ namespace ChuanHoa.Core
             if (!p.InTable && p.Role != Role.RecipientLabel && p.Role != Role.RecipientItem) return;
             if (p.LineRule != LineRule.Single && !(p.LineRule == LineRule.Multiple && Math.Abs(p.LineSpacing - 12) < 0.3))
                 Add(Severity.Warning, p, s.Name + ": các dòng nên cách nhau dòng đơn.", s.Ref, new Fix { Kind = FixKind.LineSpacing, LineRule = LineRule.Single, Value = 12 });
-            if (p.After > 6.1) Add(Severity.Warning, p, s.Name + ": khoảng trống bên dưới quá rộng.", s.Ref, F(FixKind.SpaceAfter, 0));
-            if (p.Before > 6.1) Add(Severity.Warning, p, s.Name + ": khoảng trống bên trên quá rộng.", s.Ref, F(FixKind.SpaceBefore, 0));
+            Gap(p, s, "dưới", p.After, x => x.After, FixKind.SpaceAfter);
+            Gap(p, s, "trên", p.Before, x => x.Before, FixKind.SpaceBefore);
+        }
+
+        /// <summary>
+        /// Mọi dòng trong ô đều cách rộng như nhau là khoảng cách mặc định của Word, không phải chủ ý: đưa về dòng đơn.
+        /// Chỉ vài dòng cách rộng hơn là chủ ý, quá 12pt mới nhắc.
+        /// </summary>
+        private void Gap(ParagraphInfo p, RoleSpec s, string where, double v, Func<ParagraphInfo, double> pick, FixKind kind)
+        {
+            if (v <= 6.1) return;
+            var lines = _doc.Paragraphs.Where(x => !x.IsBlank && SameCell(x, p) && (p.InTable || x.Role == p.Role)).ToList();
+            bool inherited = _opt.Strict || lines.Count > 1 && lines.All(x => Math.Abs(pick(x) - v) < 0.1);
+            if (!inherited && v <= 12.1) return;
+            var i = Add(Severity.Warning, p, s.Name + ": khoảng trống bên " + where + " quá rộng.", s.Ref, F(kind, 0));
+            if (!inherited) Soft(i);
         }
 
         /// <summary>Quốc hiệu, tiêu đề Đảng phải nằm trọn một dòng; bảng không được tràn khỏi vùng chữ.</summary>
@@ -286,10 +380,28 @@ namespace ChuanHoa.Core
                     if (w > p.CellWidth + 0.5 && narrow == null) narrow = p;
                 }
                 var first = g.First();
+                // Tên cơ quan dài bị xuống dòng trong khi cột phải còn dư: nhường bớt bề rộng.
+                ParagraphInfo wrapped = null;
+                double left = 0, spare = 0;
+                if (need > 0)
+                {
+                    var right = g.Where(p => p.Column == 2).ToList();
+                    foreach (var p in right.Where(p => p.Role == Role.PlaceDate)) need = Math.Max(need, p.UnitWidth * TargetSize(_pf[p.Role]) + 4);
+                    spare = right.Max(p => p.CellWidth) - need;
+                    foreach (var p in g.Where(p => p.Column == 1 && (p.Role == Role.ParentAgency || p.Role == Role.Agency)))
+                    {
+                        double w = p.UnitWidth * TargetSize(_pf[p.Role]) + 4;
+                        left = Math.Max(left, w);
+                        if (w > p.CellWidth + 0.5 && wrapped == null) wrapped = p;
+                    }
+                }
+                var fit = new Fix { Kind = FixKind.FitTable, Value = need, Left = left };
                 if (narrow != null)
-                    Add(Severity.Warning, narrow, (_pf[narrow.Role] ?? _pf[Role.Agency]).Name + " bị xuống dòng vì cột quá hẹp.", null, F(FixKind.FitTable, need));
+                    Add(Severity.Warning, narrow, (_pf[narrow.Role] ?? _pf[Role.Agency]).Name + " bị xuống dòng vì cột quá hẹp.", null, fit);
                 else if (first.TableWidth > area + 12)
-                    Add(Severity.Warning, first, "Bảng trình bày rộng quá vùng chữ, tràn sang lề phải.", null, F(FixKind.FitTable, need));
+                    Add(Severity.Warning, first, "Bảng trình bày rộng quá vùng chữ, tràn sang lề phải.", null, fit);
+                else if (wrapped != null && spare > 6)
+                    Add(Severity.Warning, wrapped, _pf[wrapped.Role].Name + " bị xuống dòng trong khi cột bên phải còn rộng.", null, fit);
             }
         }
 
@@ -444,8 +556,12 @@ namespace ChuanHoa.Core
                 int a = i - 1, b = i + 1;
                 while (a >= 0 && ps[a].Role == Role.Empty) a--;
                 while (b < ps.Count && ps[b].Role == Role.Empty) b++;
-                if (a < 0 || b >= ps.Count || ps[a].InTable || ps[b].InTable) continue;
-                if (Roles.IsContent(ps[a].Role) && Roles.IsContent(ps[b].Role))
+                if (a < 0 || b >= ps.Count || ps[a].InTable) continue;
+                // Một dòng trống trước Phần, Chương và trước khối chữ ký là cách ngăn khối thường dùng.
+                bool sign = ps[b].InTable && (ps[b].Role == Role.RecipientLabel || ps[b].Role == Role.SignAuthority || ps[b].Role == Role.SignTitle);
+                if (ps[b].InTable && !sign) continue;
+                if ((sign || ps[b].Role == Role.Part) && i == a + 1 && !_opt.Strict) continue;
+                if (Roles.IsContent(ps[a].Role) && (sign && i > a + 1 || Roles.IsContent(ps[b].Role)))
                     Add(Severity.Warning, p, "Dòng trống giữa các đoạn: nên bỏ, dùng khoảng cách đoạn.", _pf.Body.Ref, F(FixKind.DeleteParagraph));
             }
         }

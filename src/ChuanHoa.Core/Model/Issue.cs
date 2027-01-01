@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace ChuanHoa.Core
 {
     public enum Severity
@@ -34,6 +36,8 @@ namespace ChuanHoa.Core
         /// <summary>ReplaceText: chuỗi phải đang có ở vị trí đó, dùng để đối chiếu trước khi sửa.</summary>
         public string Expect;
         public LineRule LineRule;
+        /// <summary>FirstLine: độ lùi của cả đoạn. FitTable: bề rộng cột trái cần để không xuống dòng.</summary>
+        public double Left;
     }
 
     public sealed class Issue
@@ -49,6 +53,8 @@ namespace ChuanHoa.Core
         /// <summary>Điều khoản làm căn cứ.</summary>
         public string Reference;
         public Fix Fix;
+        /// <summary>Các đoạn khác cùng kiểu, sửa chung với đoạn này.</summary>
+        public List<int> Also;
         /// <summary>Được phép sửa hàng loạt. false: chỉ sửa khi người dùng bấm vào từng lỗi.</summary>
         public bool Auto = true;
 

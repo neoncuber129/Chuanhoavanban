@@ -74,7 +74,7 @@ namespace ChuanHoa.Core
 
             var d = Regex.Match(rest, @"^(\d+)(\s*[/\-–]\s*)");
             if (d.Success && d.Groups[1].Length == 1)
-                Replace(p, m.Length, 1, "0" + d.Groups[1].Value, Severity.Error, "Số văn bản nhỏ hơn 10 phải thêm số 0 phía trước.", s.Ref);
+                Soft(Replace(p, m.Length, 1, "0" + d.Groups[1].Value, Severity.Error, "Số văn bản nhỏ hơn 10 phải thêm số 0 phía trước.", s.Ref));
 
             // Hành chính: 15/QĐ-BNV. Đảng: 127-QĐ/TW.
             string first = _pf.IsParty ? "-" : "/";
@@ -99,10 +99,10 @@ namespace ChuanHoa.Core
             else if (d.Index == 0)
                 Add(Severity.Warning, p, "Thiếu địa danh trước ngày, tháng, năm.", s.Ref, null);
             if (d.Groups["d"].Length == 1)
-                Replace(p, d.Groups["d"].Index, 1, "0" + d.Groups["d"].Value, Severity.Error, "Ngày nhỏ hơn 10 phải thêm số 0 phía trước.", s.Ref);
+                Soft(Replace(p, d.Groups["d"].Index, 1, "0" + d.Groups["d"].Value, Severity.Error, "Ngày nhỏ hơn 10 phải thêm số 0 phía trước.", s.Ref));
             var m = Regex.Match(t, @"\btháng\s+(?<m>[12])(?!\d)", IC);
             if (m.Success)
-                Replace(p, m.Groups["m"].Index, 1, "0" + m.Groups["m"].Value, Severity.Error, "Tháng 1, tháng 2 phải thêm số 0 phía trước.", s.Ref);
+                Soft(Replace(p, m.Groups["m"].Index, 1, "0" + m.Groups["m"].Value, Severity.Error, "Tháng 1, tháng 2 phải thêm số 0 phía trước.", s.Ref));
             if (t.Trim().EndsWith("."))
                 Replace(p, t.TrimEnd().Length - 1, 1, "", Severity.Warning, "Không đặt dấu chấm sau năm.", s.Ref);
         }
@@ -145,7 +145,7 @@ namespace ChuanHoa.Core
             if (core.Length == 0 || body.EndsWith("...") || body.EndsWith("…")) return;
             if (body.Substring(core.Length) == mark && p.Text.Length == body.Length) return;
             if (body.Length - core.Length > 2) return;
-            Replace(p, core.Length, p.Text.Length - core.Length, mark, Severity.Error, msg, s.Ref);
+            Soft(Replace(p, core.Length, p.Text.Length - core.Length, mark, Severity.Error, msg, s.Ref));
         }
 
         private void KinhGui(int index, ParagraphInfo p, RoleSpec s)
@@ -189,7 +189,7 @@ namespace ChuanHoa.Core
             {
                 var m = Regex.Match(p.Text, @"^-?\s*(Lưu\s*:?\s*)(?=VT\b)");
                 if (m.Success && m.Groups[1].Value != "Lưu: ")
-                    Replace(p, m.Groups[1].Index, m.Groups[1].Length, "Lưu: ", Severity.Error, "Phải ghi \"Lưu: VT\" có dấu hai chấm.", s.Ref);
+                    Soft(Replace(p, m.Groups[1].Index, m.Groups[1].Length, "Lưu: ", Severity.Error, "Phải ghi \"Lưu: VT\" có dấu hai chấm.", s.Ref));
             }
         }
 
@@ -211,7 +211,7 @@ namespace ChuanHoa.Core
         private void SignName(ParagraphInfo p, RoleSpec s)
         {
             if (Vn.IsUpper(p.Trimmed))
-                Replace(p, 0, p.Text.Length, Vn.TitleCase(p.Trimmed), Severity.Error, "Họ tên người ký phải là chữ in thường.", s.Ref);
+                Soft(Replace(p, 0, p.Text.Length, Vn.TitleCase(p.Trimmed), Severity.Error, "Họ tên người ký phải là chữ in thường.", s.Ref));
             else if (Regex.IsMatch(p.Text, @"^(GS|PGS|TS|ThS|Ths|BS|KS|CN|LS|Tiến sĩ|Thạc sĩ|Bác sĩ|Kỹ sư|Giáo sư|NGƯT|NGND)\b"))
                 Add(Severity.Hint, p, "Không ghi học hàm, học vị trước họ tên người ký, trừ đơn vị giáo dục, y tế, khoa học, lực lượng vũ trang có quy định riêng.", s.Ref, null);
         }
@@ -243,7 +243,7 @@ namespace ChuanHoa.Core
         private void Clause(ParagraphInfo p, RoleSpec s)
         {
             var m = Regex.Match(p.Text, @"^(\d{1,2})\s*\)\s*");
-            if (m.Success) Replace(p, 0, m.Length, m.Groups[1].Value + ". ", Severity.Error, "Sau số thứ tự của khoản phải là dấu chấm (.).", s.Ref);
+            if (m.Success) Soft(Replace(p, 0, m.Length, m.Groups[1].Value + ". ", Severity.Error, "Sau số thứ tự của khoản phải là dấu chấm (.).", s.Ref));
             int from = p.Text.IndexOf(' ');
             if (p.Bold == Tri.No && from > 0 && from < 7 && IsTitle(p.Text, from) && p.Text.Length < 80)
                 Add(Severity.Hint, p, "Nếu đây là tiêu đề của khoản thì phải là chữ đậm.", s.Ref, F(FixKind.Bold, 1), false);
@@ -255,7 +255,7 @@ namespace ChuanHoa.Core
         {
             var m = Regex.Match(p.Text, @"^([a-zđ])\s*([\)\.])\s*");
             if (m.Success && m.Value != m.Groups[1].Value + ") ")
-                Replace(p, 0, m.Length, m.Groups[1].Value + ") ", Severity.Error, "Sau chữ cái của điểm phải là dấu đóng ngoặc đơn, ví dụ \"a)\".", s.Ref);
+                Soft(Replace(p, 0, m.Length, m.Groups[1].Value + ") ", Severity.Error, "Sau chữ cái của điểm phải là dấu đóng ngoặc đơn, ví dụ \"a)\".", s.Ref));
             if (p.Bold == Tri.Yes && p.Text.Length > 120)
                 Add(Severity.Hint, p, "Điểm phải là chữ đứng, không đậm.", s.Ref, F(FixKind.Bold, 0), false);
         }
