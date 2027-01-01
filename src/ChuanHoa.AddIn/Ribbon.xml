@@ -1,0 +1,30 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="OnRibbonLoad">
+  <ribbon>
+    <tabs>
+      <tab id="tabChuanHoa" label="Chuẩn hoá VB" insertAfterMso="TabHome">
+        <group id="grpProfile" label="Bộ quy định">
+          <dropDown id="ddProfile" label="Loại văn bản" sizeString="Hành chính (NĐ 30)   " getSelectedItemID="GetProfile" onAction="OnProfile"
+                    screentip="Bộ quy định áp dụng" supertip="Tự nhận: dựa vào Quốc hiệu hoặc tiêu đề Đảng Cộng sản Việt Nam ở đầu văn bản.">
+            <item id="auto" label="Tự nhận" />
+            <item id="nd30" label="Hành chính (NĐ 30)" />
+            <item id="dang" label="Văn bản Đảng (HD 05)" />
+          </dropDown>
+          <button id="btnSettings" label="Cài đặt" imageMso="ControlsGallery" onAction="OnSettings" screentip="Chọn cỡ chữ, thụt dòng, giãn dòng trong khoảng cho phép" />
+        </group>
+        <group id="grpMain" label="Thể thức">
+          <button id="btnCheck" label="Kiểm tra" size="large" imageMso="ReviewAcceptOrRejectChangeDialog" onAction="OnCheck"
+                  screentip="Kiểm tra thể thức" supertip="Liệt kê các chỗ sai quy định ở khung bên phải. Không thay đổi văn bản." />
+          <button id="btnFix" label="Chuẩn hoá" size="large" imageMso="AcceptInvitation" onAction="OnFix"
+                  screentip="Chuẩn hoá toàn bộ" supertip="Tự sửa các lỗi thể thức. Bấm Ctrl+Z một lần để hoàn tác." />
+          <button id="btnTyping" label="Sửa lỗi gõ" size="large" imageMso="SpellingAndGrammar" onAction="OnTyping"
+                  screentip="Sửa lỗi gõ" supertip="Khoảng trắng thừa, dấu câu, Unicode tổ hợp, phông TCVN3 và VNI." />
+        </group>
+        <group id="grpNew" label="Soạn mới">
+          <button id="btnTemplate" label="Tạo từ mẫu" size="large" imageMso="FileNew" onAction="OnTemplate"
+                  screentip="Tạo văn bản từ mẫu" supertip="Công văn, quyết định, tờ trình, báo cáo... đúng thể thức." />
+          <button id="btnAbout" label="Giới thiệu" imageMso="Help" onAction="OnAbout" />
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>

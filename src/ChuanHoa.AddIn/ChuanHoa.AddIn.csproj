@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWindowsForms>true</UseWindowsForms>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <!-- Ribbon và khung bên được Word gọi qua COM; đăng ký do bộ cài (hoặc tools/register.ps1) đảm nhiệm. -->
+    <RegisterForComInterop>false</RegisterForComInterop>
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ChuanHoa.Core\ChuanHoa.Core.csproj" />
+    <!-- Lấy từ GAC (có sẵn khi máy build đã cài Office); nhúng kiểu nên không phải phân phối kèm. -->
+    <Reference Include="Microsoft.Office.Interop.Word">
+      <HintPath>$(OfficeGac)\Microsoft.Office.Interop.Word\15.0.0.0__71e9bce111e9429c\Microsoft.Office.Interop.Word.dll</HintPath>
+      <EmbedInteropTypes>true</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="office">
+      <HintPath>$(OfficeGac)\office\15.0.0.0__71e9bce111e9429c\OFFICE.DLL</HintPath>
+      <EmbedInteropTypes>true</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+    <EmbeddedResource Include="Ribbon.xml" LogicalName="Ribbon.xml" />
+    <InternalsVisibleTo Include="ChuanHoa.WordTests" />
+  </ItemGroup>
+</Project>

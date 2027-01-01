@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <Company>ChuanHoaVanBan</Company>
+    <Product>Chuẩn hoá văn bản</Product>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Mọi đầu ra nằm trong artifacts/. Ghi đè bằng biến môi trường ArtifactsPath khi đường dẫn repo quá dài. -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <OfficeGac>$(windir)\assembly\GAC_MSIL</OfficeGac>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,126 @@
+{
+  "id": "dang",
+  "name": "Văn bản Đảng (HD 05)",
+  "source": "Hướng dẫn số 05-HD/VPTW ngày 27/5/2026 của Văn phòng Trung ương Đảng",
+  "page": {
+    "widthMm": 210,
+    "heightMm": 297,
+    "topMm": {
+      "min": 20,
+      "max": 20,
+      "default": 20
+    },
+    "bottomMm": {
+      "min": 20,
+      "max": 20,
+      "default": 20
+    },
+    "leftMm": {
+      "min": 30,
+      "max": 30,
+      "default": 30
+    },
+    "rightMm": {
+      "min": 15,
+      "max": 15,
+      "default": 15
+    },
+    "headerDistanceMm": 10,
+    "pageNumberSize": {
+      "min": 14,
+      "max": 14,
+      "default": 14
+    },
+    "marginRef": "HD 05-HD/VPTW, Phần II, Mục IV.4",
+    "pageNumberRef": "HD 05-HD/VPTW, Phần II, Mục IV.5"
+  },
+  "headerSize": {
+    "min": 14,
+    "max": 14,
+    "default": 14
+  },
+  "body": {
+    "size": {
+      "min": 14,
+      "max": 15,
+      "default": 14
+    },
+    "firstLineCm": [
+      1.0
+    ],
+    "firstLineToleranceCm": 0.1,
+    "minSpacingPt": 6,
+    "lineMode": "exactly",
+    "line": {
+      "min": 18,
+      "max": 22,
+      "default": 18
+    },
+    "ref": "HD 05-HD/VPTW, Phần II, Mục I.6.2.2"
+  },
+  "appendixRoman": false,
+  "signPrefixes": [
+    "T/M",
+    "K/T",
+    "T/L"
+  ],
+  "roles": [
+    {"role": "PartyTitle", "name": "Tiêu đề \"Đảng Cộng sản Việt Nam\"", "min": 15, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 1", "upper": true, "center": true, "ruleFraction": 1, "bold": true, "italic": false, "underline": false},
+    {"role": "ParentAgency", "name": "Tên cơ quan cấp trên", "min": 14, "max": 14, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 2", "upper": true, "center": true, "bold": false, "italic": false, "underline": false},
+    {"role": "Agency", "name": "Tên cơ quan ban hành", "min": 14, "max": 14, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 2", "upper": true, "center": true, "mark": "*", "bold": true, "italic": false, "underline": false},
+    {"role": "Number", "name": "Số, ký hiệu", "min": 14, "max": 14, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 3", "center": true, "bold": false, "italic": false, "underline": false},
+    {"role": "PlaceDate", "name": "Địa danh và thời gian", "min": 14, "max": 14, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 4", "center": true, "bold": false, "italic": true, "underline": false},
+    {"role": "DocType", "name": "Tên loại văn bản", "min": 15, "max": 16, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 5", "follow": "body+1", "upper": true, "center": true, "bold": true, "italic": false, "underline": false},
+    {"role": "Abstract", "name": "Trích yếu nội dung", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 5", "follow": "body+0", "center": true, "mark": "-----", "bold": true, "italic": false, "underline": false},
+    {"role": "LetterAbstract", "name": "Trích yếu công văn", "min": 12, "max": 12, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 5", "center": true, "bold": false, "italic": true, "underline": false},
+    {"role": "KinhGui", "name": "Kính gửi, Kính trình", "min": 14, "max": 14, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 9", "bold": false, "underline": false},
+    {"role": "KinhGuiItem", "name": "Nơi nhận ở phần Kính gửi", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 9", "follow": "body+0", "bold": false, "italic": false, "underline": false},
+    {"role": "Authority", "name": "Thẩm quyền ban hành", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 6", "follow": "body+0", "upper": true, "center": true, "bold": true, "italic": false, "underline": false},
+    {"role": "LegalBasis", "name": "Căn cứ ban hành", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phần II, Mục I.6.2.3", "follow": "body+0", "bold": false, "underline": false},
+    {"role": "Decide", "name": "Lệnh văn", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 6", "follow": "body+0", "upper": true, "center": true, "bold": true, "italic": false, "underline": false},
+    {"role": "Body", "name": "Nội dung", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phần II, Mục I.6.2.2", "follow": "body+0"},
+    {"role": "Part", "name": "Phần, chương", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 6", "follow": "body+0", "center": true, "bold": true, "italic": false, "underline": false},
+    {"role": "PartTitle", "name": "Tên phần, chương", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 6", "follow": "body+0", "upper": true, "center": true, "bold": true, "italic": false, "underline": false},
+    {"role": "Section", "name": "Mục", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 6", "follow": "body+0", "center": true, "bold": true, "italic": false, "underline": false},
+    {"role": "SectionTitle", "name": "Tên mục", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 6", "follow": "body+0", "upper": true, "center": true, "bold": true, "italic": false, "underline": false},
+    {"role": "RomanHeading", "name": "Mục đánh số La Mã", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 6", "follow": "body+0", "bold": true, "italic": false, "underline": false},
+    {"role": "Article", "name": "Điều", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 6", "follow": "body+0"},
+    {"role": "Clause", "name": "Khoản", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 6", "follow": "body+0"},
+    {"role": "Point", "name": "Điểm", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 6", "follow": "body+0"},
+    {"role": "SignAuthority", "name": "Quyền hạn ký văn bản", "min": 14, "max": 14, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 7", "upper": true, "center": true, "bold": true, "italic": false, "underline": false},
+    {"role": "SignTitle", "name": "Chức vụ của người ký", "min": 14, "max": 14, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 7", "upper": true, "center": true, "bold": false, "italic": false, "underline": false},
+    {"role": "SignName", "name": "Họ tên người ký", "min": 14, "max": 14, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 7", "center": true, "bold": true, "italic": false, "underline": false},
+    {"role": "RecipientLabel", "name": "Từ \"Nơi nhận\"", "min": 14, "max": 14, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 9", "bold": false, "italic": false, "underline": true},
+    {"role": "RecipientItem", "name": "Danh sách nơi nhận", "min": 12, "max": 12, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 9", "bold": false, "italic": false, "underline": false},
+    {"role": "Appendix", "name": "Phụ lục", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phần II, Mục II.1", "follow": "body+0", "center": true},
+    {"role": "AppendixTitle", "name": "Tên phụ lục", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phần II, Mục II.1", "follow": "body+0", "center": true},
+    {"role": "AppendixNote", "name": "Chỉ dẫn kèm theo", "min": 14, "max": 15, "ref": "HD 05-HD/VPTW, Phần II, Mục II.1", "follow": "body+0", "center": true},
+    {"role": "Urgency", "name": "Dấu chỉ mức độ khẩn", "min": 14, "max": 14, "ref": "HD 05-HD/VPTW, Phụ lục 2, số 11", "upper": true, "bold": true, "italic": false, "underline": false}
+  ],
+  "docTypes": [
+    {"name": "Nghị quyết", "code": "NQ"},
+    {"name": "Quyết định", "code": "QĐ"},
+    {"name": "Chỉ thị", "code": "CT"},
+    {"name": "Kết luận", "code": "KL"},
+    {"name": "Quy chế", "code": "QC"},
+    {"name": "Quy định", "code": "QĐ"},
+    {"name": "Thông tri", "code": "TT"},
+    {"name": "Hướng dẫn", "code": "HD"},
+    {"name": "Thông báo", "code": "TB"},
+    {"name": "Thông cáo", "code": "TC"},
+    {"name": "Tuyên bố", "code": "TB"},
+    {"name": "Lời kêu gọi", "code": "LKG"},
+    {"name": "Báo cáo", "code": "BC"},
+    {"name": "Kế hoạch", "code": "KH"},
+    {"name": "Quy hoạch", "code": "QH"},
+    {"name": "Chương trình", "code": "CTr"},
+    {"name": "Đề án", "code": "ĐA"},
+    {"name": "Phương án", "code": "PA"},
+    {"name": "Dự án", "code": "DA"},
+    {"name": "Tờ trình", "code": "TTr"},
+    {"name": "Biên bản", "code": "BB"},
+    {"name": "Giấy mời", "code": "GM"},
+    {"name": "Giấy giới thiệu", "code": "GGT"},
+    {"name": "Công điện", "code": "CĐ"}
+  ]
+}

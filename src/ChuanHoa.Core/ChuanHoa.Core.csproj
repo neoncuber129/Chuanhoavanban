@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Reference Include="System.Runtime.Serialization" />
+    <EmbeddedResource Include="Profiles\*.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
