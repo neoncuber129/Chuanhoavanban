@@ -71,6 +71,12 @@ Source: "{#BinDir}\ChuanHoa.Core.dll"; DestDir: "{app}"; Flags: ignoreversion
 #emit Reg("HKCU64", Connect, "ChuanHoaVanBan.Connect", "ChuanHoa.AddIn.Connect", "; Check: IsWin64")
 #emit Reg("HKCU64", Pane, "ChuanHoaVanBan.IssuePane", "ChuanHoa.AddIn.UI.IssuePane", "; Check: IsWin64")
 
+; Máy tắt UAC: Word chạy quyền cao và .NET khi đó bỏ qua lớp COM đăng ký theo người dùng, nên phải đăng ký ở mức máy.
+#emit Reg("HKLM32", Connect, "ChuanHoaVanBan.Connect", "ChuanHoa.AddIn.Connect", "; Check: NeedMachine")
+#emit Reg("HKLM32", Pane, "ChuanHoaVanBan.IssuePane", "ChuanHoa.AddIn.UI.IssuePane", "; Check: NeedMachine")
+#emit Reg("HKLM64", Connect, "ChuanHoaVanBan.Connect", "ChuanHoa.AddIn.Connect", "; Check: IsWin64 and NeedMachine")
+#emit Reg("HKLM64", Pane, "ChuanHoaVanBan.IssuePane", "ChuanHoa.AddIn.UI.IssuePane", "; Check: IsWin64 and NeedMachine")
+
 Root: HKCU; Subkey: "Software\Microsoft\Office\Word\Addins\ChuanHoaVanBan.Connect"; ValueType: string; ValueName: "FriendlyName"; ValueData: "Chuẩn hoá văn bản"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Microsoft\Office\Word\Addins\ChuanHoaVanBan.Connect"; ValueType: string; ValueName: "Description"; ValueData: "Chuẩn hoá thể thức văn bản theo Nghị định 30/2020/NĐ-CP và Hướng dẫn 05-HD/VPTW"
 Root: HKCU; Subkey: "Software\Microsoft\Office\Word\Addins\ChuanHoaVanBan.Connect"; ValueType: dword; ValueName: "LoadBehavior"; ValueData: 3
@@ -84,6 +90,14 @@ begin
   StringChangeEx(Result, '%', '%25', True);
   StringChangeEx(Result, ' ', '%20', True);
   StringChangeEx(Result, '#', '%23', True);
+end;
+
+{ Chỉ đúng khi UAC tắt và tài khoản có quyền quản trị; tài khoản thường vẫn dùng được đăng ký theo người dùng. }
+function NeedMachine(): Boolean;
+var
+  Lua: Cardinal;
+begin
+  Result := IsAdmin and RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', 'EnableLUA', Lua) and (Lua = 0);
 end;
 
 function WordRunning(): Boolean;

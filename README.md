@@ -41,6 +41,7 @@ Nguyên tắc hoạt động:
 - Không hỗ trợ bản sao, dấu mật, ký số.
 - Phần đầu và phần chữ ký phải nằm trong bảng hai cột không viền. Văn bản căn bằng phím Tab hoặc khoảng trắng sẽ được báo nhưng không tự sửa.
 - Chưa thử trên Word 32-bit.
+- Máy tắt UAC: bộ cài đăng ký thêm ở mức máy (HKLM), vì .NET bỏ qua đăng ký theo người dùng khi Word chạy quyền cao. Nếu bật hoặc tắt UAC sau khi cài, hãy cài lại.
 
 ## Phát triển
 

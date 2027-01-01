@@ -29,6 +29,7 @@ namespace ChuanHoa.AddIn.UI
         {
             Font = new Font("Segoe UI", 9f);
             BackColor = SystemColors.Window;
+            ForeColor = SystemColors.WindowText; // Word nền tối truyền màu chữ trắng xuống khung
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96, 96);
 

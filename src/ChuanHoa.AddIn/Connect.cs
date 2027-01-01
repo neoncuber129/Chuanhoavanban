@@ -121,6 +121,7 @@ namespace ChuanHoa.AddIn
                 using (new WaitCursor()) r = Engine.FixAll(doc, _settings, filter, name);
                 var pane = ShowPane();
                 pane.Display(r.After);
+                _app.ScreenRefresh(); // để thấy kết quả ngay phía sau hộp thông báo
                 int left = r.After.Issues.Count(i => i.Severity != Severity.Hint);
                 string msg = r.Fixed == 0 ? "Không có chỗ nào cần sửa." : "Đã sửa theo " + r.After.Profile.Name + ":\n- " + string.Join("\n- ", r.Summary) + "\n\nBấm Ctrl+Z một lần để hoàn tác.";
                 if (left > 0) msg += "\n\nCòn " + left + " chỗ cần bạn xem, liệt kê ở khung bên phải.";
